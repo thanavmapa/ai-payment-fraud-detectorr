@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Payment Fraud Detector</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 40px 20px; background: #f3f5f4; color: #16211d; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 440px; margin: auto; }
+  h1 { margin: 0 0 6px; font-size: 1.6rem; line-height: 1.2; }
+  p { margin: 0 0 24px; color: #4b5a54; }
+  label { display: block; margin-bottom: 14px; font-weight: 600; }
+  input, select { display: block; width: 100%; margin-top: 4px; padding: 10px; border: 1px solid #9aa8a2; border-radius: 6px; background: #fff; color: inherit; font: inherit; }
+  button { width: 100%; padding: 12px; border: 0; border-radius: 6px; background: #14553f; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button:hover { background: #0e4030; }
+  #answer { min-height: 60px; margin-top: 18px; padding: 16px; border-radius: 6px; font-weight: 600; }
+  .safe { background: #d5ecdf; color: #0e4030; }
+  .fraud, .error { background: #f8d9d4; color: #7d1a0d; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Is this payment fraud?</h1>
+  <p>A demo trained on made-up payments. Do not use it for real money.</p>
+  <form id="form">
+    <label>Amount in rupees <input name="amount" type="number" min="0" step="any" value="60000" required></label>
+    <label>Hour of the day, 0 to 23 <input name="time" type="number" min="0" max="23" value="2" required></label>
+    <label>Country <select name="location"><option>US<option>IN<option>UK<option>AE</select></label>
+    <label>Merchant <select name="merchant"><option>Unknown<option>Amazon<option>Flipkart<option>Swiggy<option>Myntra<option>Zomato</select></label>
+    <label>Device <select name="device"><option>Desktop<option>Mobile</select></label>
+    <button>Check payment</button>
+  </form>
+  <div id="answer" role="status"></div>
+</main>
+<script>
+const form = document.getElementById("form"), answer = document.getElementById("answer");
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  data.amount = Number(data.amount);
+  data.time = Number(data.time);
+  try {
+    const reply = await fetch("/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    const result = await reply.json();
+    if (!reply.ok) throw new Error(result.error);
+    answer.className = result.fraud ? "fraud" : "safe";
+    answer.textContent = `${result.fraud ? "Looks like fraud" : "Looks safe"}. Fraud chance: ${Math.round(result.chance * 100)}%`;
+  } catch (error) {
+    answer.className = "error";
+    answer.textContent = "Could not check: " + error.message;
+  }
+});
+</script>
+</body>
+</html>
